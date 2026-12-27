@@ -49,6 +49,13 @@ class Olama_Oracle_Admin {
 
         check_admin_referer('olama_oracle_action');
         $action = sanitize_text_field($_POST['olama_oracle_action']);
+        $required = 'olama_page_oracle_sync_jobs';
+        if (in_array($action, array('save_settings','test_connection','purge_raw_payloads'), true)) {
+            $required = 'olama_page_oracle_sync_settings';
+        } elseif ('run_validation' === $action) {
+            $required = 'olama_page_oracle_sync_validation';
+        }
+        if (!current_user_can($required)) wp_die('Access denied.', '', array('response'=>403));
         $study_year = isset($_POST['study_year']) ? sanitize_text_field(wp_unslash($_POST['study_year'])) : $this->get_default_study_year();
         $message = '';
         $success = true;
@@ -499,7 +506,7 @@ class Olama_Oracle_Admin {
     }
 
     public function ajax_test_api_endpoint() {
-        if (!current_user_can('olama_access_oracle_sync')) {
+        if (!current_user_can('olama_access_oracle_sync') || !current_user_can('olama_page_oracle_sync_api_map')) {
             wp_send_json_error(array('message' => 'You do not have permission to test Oracle APIs.'), 403);
         }
         if (!check_ajax_referer('olama_oracle_api_map', 'nonce', false)) {
@@ -1135,7 +1142,7 @@ class Olama_Oracle_Admin {
     }
 
     private function verify_full_sync_ajax() {
-        if (!current_user_can('olama_access_oracle_sync')) {
+        if (!current_user_can('olama_access_oracle_sync') || !current_user_can('olama_page_oracle_sync_jobs')) {
             wp_send_json_error(array('message' => 'Permission denied.'), 403);
         }
         check_ajax_referer('olama_oracle_full_sync', 'nonce');
